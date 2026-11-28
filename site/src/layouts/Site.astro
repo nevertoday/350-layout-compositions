@@ -1,19 +1,17 @@
 ---
-// 外壳：和小小东会员站同一套外框（src/data/frame.js）——左边图标导航、顶上栏目标签和右边工具（GitHub、「更多」菜单、下载全部）、
-// 正文、页脚。没有站名标志：在哪个栏目看当前的标签。界面全部用 xxd-ui-kit（public/xxd/）。
-// 每种语言一套页面：A 是那种语言的数据和界面文字（atlas.js 的 atlasFor），path 是去掉语言前缀的地址（"" 首页、"001/"、"about/"；404 没有），
-// tab 是这一页属于哪个栏目（frame.js 的 TABS，404 没有）。
+// 外壳（src/data/frame.js）：顶栏左边是站名（回首页），右边「关于与下载」、GitHub、「更多」菜单（外观、语言）；正文；页脚。
+// 界面全部用 xxd-ui-kit（public/xxd/）。
+// 每种语言一套页面：A 是那种语言的数据和界面文字（atlas.js 的 atlasFor），path 是去掉语言前缀的地址（"" 首页、"001/"、"about/"；404 没有）。
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { REPO_URL, UI_KEYS, atlases } from "../data/atlas.js";
-import { TABS, THEMES, VIP, ZIP_URL } from "../data/frame.js";
+import { THEMES, VIP } from "../data/frame.js";
 import { SOURCE } from "../i18n/locales.js";
 
 interface Props {
   A: ReturnType<typeof atlases>[number];
   path?: string; // 不带语言前缀、不带开头斜杠的地址；404 不传
-  tab?: "atlas" | "about";
   title?: string;
   description?: string;
   image?: string; // og:image，站内路径
@@ -25,7 +23,6 @@ interface Props {
 const {
   A,
   path,
-  tab,
   title,
   description = A.t("site.description"),
   image = "/og-cover.png",
@@ -59,8 +56,8 @@ const offers = loc === SOURCE && path === ""
       text: a.t("site.lang.suggest", { language: a.locale.name }), action: a.t("site.lang.switch", { language: a.locale.name }), close: a.t("site.close"),
     }]))
   : undefined;
-// 当前栏目：正是那一页时 aria-current="page"，栏目下面的页（详情）是 "true"
-const tabState = (x: (typeof TABS)[number]) => (x.key !== tab ? undefined : path === x.path ? "page" : "true");
+// 站名和「关于与下载」正是这一页时 aria-current="page"
+const here = (p: string) => (path === p ? "page" : undefined);
 // 静态文件带内容指纹（?v=）：改了就换地址
 const ver = (f: string) => createHash("sha256").update(readFileSync(join(process.cwd(), "public", f))).digest("hex").slice(0, 10);
 const asset = (f: string) => `/${f}?v=${ver(f)}`;
@@ -113,13 +110,10 @@ const langItems = (id: string) => versions.map((v) => (
   <body class="xxd-page">
     <a class="xxd-sr-only-focusable" href="#main">{t("site.skip")}</a>
     <header class="frame-head">
-      <nav class="frame-tabs" aria-label={t("frame.tabs")}>
-        {TABS.map((x) => x.href
-          ? <a class="frame-tab" href={x.href} target="_blank" rel="noopener">{t(x.label)}<i data-xxd-icon="ArrowUpRight" data-size="12"></i></a>
-          : <a class="frame-tab" href={loc.base + x.path} aria-current={tabState(x)}><i class="frame-tab__mark" data-xxd-icon="Navigation" data-size="14"></i>{t(x.label)}</a>)}
-      </nav>
+      <a class="frame-brand" href={loc.base} aria-current={here("")}>{brand}</a>
       <div class="frame-tools">
-        <a class="frame-icon-btn frame-wide" href={REPO_URL} target="_blank" rel="noopener" aria-label={t("frame.github")} data-tooltip={t("frame.github")} data-tooltip-placement="bottom" set:html={GITHUB_MARK} />
+        <a class="frame-link" href={`${loc.base}about/`} aria-current={here("about/")}>{t("frame.tab.about")}</a>
+        <a class="frame-icon-btn" href={REPO_URL} target="_blank" rel="noopener" aria-label={t("frame.github")} data-tooltip={t("frame.github")} data-tooltip-placement="bottom" set:html={GITHUB_MARK} />
         <button class="frame-icon-btn" type="button" id="frame-more-btn" data-xxd-menu="frame-more" aria-label={t("frame.more")} data-tooltip={t("frame.more")} data-tooltip-placement="bottom"><i data-xxd-icon="Ellipsis" data-size="18"></i></button>
         <div class="xxd-menu frame-menu" id="frame-more" role="menu" popover data-placement="bottom-end">
           <div class="xxd-menu__label" id="frame-theme-label">{t("frame.theme")}</div>
@@ -135,12 +129,7 @@ const langItems = (id: string) => versions.map((v) => (
               </div>
             </>
           )}
-          <div class="frame-narrow">
-            <div class="xxd-menu__sep" role="separator"></div>
-            <a class="xxd-menu__item" role="menuitem" href={ZIP_URL}><i data-xxd-icon="Download" data-size="14"></i>{t("frame.download")}</a>
-          </div>
         </div>
-        <a class="xxd-btn frame-wide" data-variant="primary" href={ZIP_URL} data-tooltip={t("frame.downloadTip")} data-tooltip-placement="bottom-end">{t("frame.download")}</a>
       </div>
     </header>
 

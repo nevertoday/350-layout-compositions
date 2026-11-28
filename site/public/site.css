@@ -1,5 +1,5 @@
 /* 350 种排版网站的布局和专用部件。颜色、间距、字号、圆角全部来自 xxd-ui-kit 的令牌；组件本身用 xxd.css。
-   外框照小小东会员站（vip.xiaoxiaodong.ai）：左边 56px 的图标条、56px 高的栏目顶栏、40px 的方钮；手机上图标条变成底部标签栏。
+   外框：56px 高的顶栏，左边站名，右边「关于与下载」和 40px 的方钮。
    海报自己是彩色的；海报外面的界面只用墨色和纸色。 */
 
 /* 跨页过渡：从网格点进详情，缩略图放大成大图（两边都叫 poster，atlas-page.js 只在点的那一张上临时起名）。减少动效时关掉 */
@@ -40,25 +40,23 @@
   body { display: flex; flex-direction: column; min-height: 100vh; }
   .eyebrow { margin: 0; color: var(--muted); font: var(--weight-strong) var(--text-xs) / var(--leading-xs) var(--font-body); letter-spacing: var(--tracking-label); }
 
-  /* ---------- 顶栏：栏目标签（当前的有图标和一条墨线）+ 右边工具 ---------- */
+  /* ---------- 顶栏：左边站名，右边「关于与下载」、GitHub、「更多」 ---------- */
   .frame-head {
-    position: sticky; top: 0; z-index: var(--z-dock); display: flex; align-items: center; gap: var(--space-2);
-    height: var(--head-h); padding-inline: var(--gutter); background: var(--bg); box-shadow: inset 0 -1px var(--line); /* xxd-ignore：这是底边那条线（画在里面，标签的墨线正好压在它上面），不是阴影 */
+    position: sticky; top: 0; z-index: var(--z-dock); display: flex; align-items: center; gap: var(--space-4);
+    height: var(--head-h); padding-inline: var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line);
   }
-  .frame-tabs { display: flex; align-self: stretch; align-items: center; gap: var(--space-0-5); min-width: 0; margin-inline-start: calc(var(--space-2) * -1); overflow-x: auto; scrollbar-width: none; }
-  .frame-tabs::-webkit-scrollbar { display: none; }
-  .frame-tab {
-    position: relative; display: inline-flex; flex: none; align-items: center; gap: var(--space-1); height: var(--control-h); padding: 0 var(--space-2);
-    color: var(--muted); font: var(--weight-medium) var(--text-sm) / 1 var(--font-body); white-space: nowrap; text-decoration: none;
-    transition: color var(--motion-quick) ease, background-color var(--motion-quick) ease;
+  .frame-brand {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--ink); font: var(--weight-strong) var(--text-lg) / 1 var(--font-title);
+    letter-spacing: var(--tracking-title); white-space: nowrap; text-overflow: ellipsis; text-decoration: none;
   }
-  .frame-tab:hover { color: var(--ink); background: var(--wash); transition: none; }
-  .frame-tab:focus-visible { outline-offset: -2px; }
-  .frame-tab__mark { display: none; }
-  .frame-tab[aria-current] { color: var(--ink); background: none; }
-  .frame-tab[aria-current] .frame-tab__mark { display: inline-block; }
-  .frame-tab[aria-current]::after { content: ""; position: absolute; inset-inline: var(--space-2); bottom: calc((var(--control-h) - var(--head-h)) / 2); height: 1px; background: var(--action); }
-  .frame-tools { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+  .frame-brand:focus-visible { outline-offset: 4px; }
+  .frame-tools { display: flex; flex: 0 1 auto; align-items: center; gap: var(--space-2); min-width: 0; margin-inline-start: auto; }
+  .frame-link {
+    display: inline-flex; align-items: center; min-width: 0; height: var(--control-h); margin-inline-end: var(--space-2); overflow: hidden;
+    color: var(--muted); font: var(--weight-medium) var(--text-sm) / 1 var(--font-body); white-space: nowrap; text-overflow: ellipsis; text-decoration: none;
+    transition: color var(--motion-quick) ease;
+  }
+  .frame-link:is(:hover, [aria-current]) { color: var(--ink); transition: none; }
   .frame-icon-btn {
     display: grid; flex: none; place-items: center; width: var(--control-h); height: var(--control-h); padding: 0;
     border: 1px solid var(--line); background: var(--paper); color: var(--muted); cursor: pointer;
@@ -67,7 +65,6 @@
   .frame-icon-btn:is(:hover, [aria-expanded="true"]) { border-color: var(--ink); background: var(--ink); color: var(--on-ink); transition: none; }
   .frame-menu { min-width: 200px; }
   .frame-langs { min-width: 160px; }
-  .frame-narrow { display: none; }
 
   .site-main { flex: 1; width: 100%; max-width: calc(var(--site-max) + var(--gutter) * 2); margin-inline: auto; padding: var(--space-8) var(--gutter) calc(var(--space-8) * 2); }
   .site-lang-banner { margin-bottom: var(--space-6); }
@@ -331,7 +328,7 @@
   [dir="rtl"] .detail-pn .ui-icon,
   [dir="rtl"] .detail-compare__arrow { transform: scaleX(-1); }
   [dir="rtl"] .detail-play__arrow { transform: scaleX(-1); }
-  [dir="rtl"] :is(.frame-tab, .home-hero__actions) [data-xxd-icon="ArrowUpRight"], [dir="rtl"] :is(.frame-tab, .home-hero__actions) svg[data-xxd-icon="ArrowUpRight"] { transform: scaleX(-1); }
+  [dir="rtl"] .home-hero__actions [data-xxd-icon="ArrowUpRight"], [dir="rtl"] .home-hero__actions svg[data-xxd-icon="ArrowUpRight"] { transform: scaleX(-1); }
   /* 标签放不下时边上的渐隐：从右往左时开头在右、末尾在左（data-overflow-* 在 atlas-page.js 里按从右往左重算） */
   [dir="rtl"] .xxd-tabs[data-overflow-end] { --tabs-mask: linear-gradient(to left, var(--ink) calc(100% - 32px), transparent); }
   [dir="rtl"] .xxd-tabs[data-overflow-start] { --tabs-mask: linear-gradient(to right, var(--ink) calc(100% - 32px), transparent); }
@@ -356,11 +353,12 @@
     .related-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
-  /* ---------- 手机：顶栏只留栏目和「更多」 ---------- */
+  /* ---------- 手机 ---------- */
   @media (max-width: 639px) {
     :root { --gutter: var(--space-4); }
-    .frame-wide { display: none; }
-    .frame-narrow { display: block; }
+    .frame-head { gap: var(--space-3); }
+    .frame-brand { font-size: var(--text-base); }
+    .frame-link { margin-inline-end: var(--space-1); }
     .site-main { padding-top: var(--space-6); }
 
     .home-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: 0 var(--space-8); }
