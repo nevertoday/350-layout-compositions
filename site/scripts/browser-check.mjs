@@ -1,18 +1,18 @@
 // 在真浏览器里看网站：无头 Chrome（临时配置目录，跑完删掉、Chrome 关掉），通过 DevTools 协议驱动。
 //   node scripts/browser-check.mjs [网站地址] [截图目录]
 // 先 npx astro preview --port 4420 --host 127.0.0.1（不加 --host 只听 IPv6），跑完自己关。做这几件事：
-//   1. 截图：/、/001/、/196/、/about/、/ar/、选了分类和主题的图鉴、往下滚过的图鉴，和图鉴的三种视图（网格、海报墙、列表），1440 和 390 宽，亮色和暗色；
+//   1. 截图：/、/001/、/196/、/about/、/ar/、选了分类和主题的图鉴、往下滚过的图鉴，和图鉴的小图，1440 和 390 宽，亮色和暗色；
 //      别的语言（构建里有的）：/en/、/en/001/、/ja/001/、/de/、/ar/001/，1440 和 390 宽，亮色
-//   2. 外框：会员站的图标条（当前是「开源」）、栏目标签（当前的有 aria-current）、顶栏里没有站名标志和搜索框
+//   2. 外框：顶栏左边是站名（链到首页），右边「关于与下载」、GitHub、「更多」；没有栏目标签、没有「下载全部」、没有搜索框
 //   3. 筛选（简体中文和英文各一遍）：在分类右边的搜索框打字、切分类、点主题、收藏一张、切到「收藏」、刷新、后退，每一步记下网址和看得见的卡片数，不对就退出码 1
-//   4. 「显示」：换海报墙、按 = 加一列、刷新后还在（localStorage）；换列表时每行张数不能调、看得到一句定义；恢复默认
+//   4. 大图 / 小图：缺省大图每行 4 张，换小图每行 6 张、存成 { density: "small" }，刷新后还在
 //   5. 详情页切第二版、打开查看器、→ 翻页；从图鉴点进详情时缩略图放大成大图，减少动效时不放大
 //   6. 「更多」菜单：外观切到暗色；语言子菜单在详情页换到英文，落在同一个编号；在图鉴换语言带上分类；
 //      浏览器是英文时简体中文首页出横幅，关掉就不再出；阿拉伯文从右往左（图标条在右、大图在右、面包屑的箭头翻过来、← 是下一张）
-//   7. 互动版：/001/ 点「互动版」落到 /001/play/，页面画出来了（有画布）、没有报错和 console.error；图鉴里 001 的卡片有标记；
+//   7. 互动版：/001/ 点「互动版」落到 /001/play/，页面画出来了（有画布）、没有报错和 console.error、左上角有回 /001/ 的链接；
 //      /en/001/ 的入口是英文的、注明是中文页面（hreflang=zh-CN），点进去是同一页
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -100,11 +100,11 @@ async function shot(name) {
 }
 
 // ---------- 1. 截图 ----------
-// [名字, 地址, 往下滚多少, 「显示」设置（不写就是缺省）]
+// [名字, 地址, 往下滚多少, 大图 / 小图设置（不写就是缺省）]
 const pages = [
   ["home", "/"], ["001", "/001/"], ["196", "/196/"], ["about", "/about/"], ["ar", "/ar/"],
   ["category", "/?c=01-composition-logic&s=classic-rules"], ["scrolled", "/?c=05-web-ui", 2400],
-  ["view-grid", "/#atlas", 0, { view: "grid" }], ["view-wall", "/#atlas", 0, { view: "wall", group: "none" }], ["view-list", "/#atlas", 0, { view: "list", group: "theme" }],
+  ["small", "/", 0, { density: "small" }],
 ];
 const has = async (path) => (await fetch(BASE + path)).ok;
 const localePages = [];
@@ -192,66 +192,41 @@ async function filterFlow(base, term) {
 // ---------- 2. 外框 ----------
 await go(BASE + "/196/");
 const frame = await js(`({
-  rail: !!document.querySelector(".frame-rail"),
-  tab: document.querySelector(".frame-tab[aria-current]")?.getAttribute("href"),
-  tabState: document.querySelector(".frame-tab[aria-current]")?.getAttribute("aria-current"),
-  logo: !!document.querySelector(".frame-head .xxd-logo, .site-brand"),
+  brand: document.querySelector(".frame-head .frame-brand")?.getAttribute("href"),
+  about: document.querySelector(".frame-head .frame-link")?.getAttribute("href"),
+  github: document.querySelectorAll('.frame-head a[href^="https://github.com/"]').length,
+  tabs: document.querySelectorAll(".frame-head [role=tab], .frame-tab").length,
+  zip: document.querySelectorAll('.frame-head a[href$=".zip"]').length,
   headerSearch: !!document.querySelector(".frame-head input"),
 })`);
 steps.push({ label: "外框", ...frame });
-if (frame.rail) failures.push("不该再有会员站的图标条");
-if (frame.tab !== "/" || frame.tabState !== "true") failures.push(`详情页的当前栏目应该是图鉴（aria-current=true）：${frame.tab} ${frame.tabState}`);
-if (frame.logo || frame.headerSearch) failures.push("顶栏里不该有站名标志和搜索框");
+if (frame.brand !== "/" || frame.about !== "/about/") failures.push(`顶栏应该是站名链到 /、「关于与下载」链到 /about/：${frame.brand} ${frame.about}`);
+if (frame.github !== 1) failures.push(`顶栏应该正好一个 GitHub：${frame.github}`);
+if (frame.tabs || frame.zip || frame.headerSearch) failures.push(`顶栏里不该有栏目标签、「下载全部」和搜索框：${JSON.stringify(frame)}`);
 
 // ---------- 3. 筛选 ----------
 await filterFlow("/", "网格");
 if (await has("/en/")) await filterFlow("/en/", "grid");
 
-// ---------- 4. 「显示」 ----------
-const gridState = () => js(`(() => { const g = document.getElementById("atlas-grid"); const first = g.querySelector(".atlas-card:not([hidden])"); return {
-  view: g.dataset.view, group: g.dataset.group, cols: g.style.getPropertyValue("--cols"),
-  columns: getComputedStyle(g).gridTemplateColumns.split(" ").length,
-  stored: localStorage.getItem("xxd-layout-view"),
-  colsDisabled: document.getElementById("view-cols").disabled,
-  summaryShown: first.querySelector(".atlas-card__sum")?.getBoundingClientRect().height > 0,
-  captionShown: getComputedStyle(first.querySelector(".atlas-card__cap")).opacity,
+// ---------- 4. 大图 / 小图 ----------
+const gridState = () => js(`(() => { const g = document.getElementById("atlas-grid"); return {
+  density: g.dataset.density, columns: getComputedStyle(g).gridTemplateColumns.split(" ").length, stored: localStorage.getItem("xxd-layout-view"),
 }; })()`);
-async function press(key, code) {
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key, code, text: key });
-  await send("Input.dispatchKeyEvent", { type: "keyUp", key, code });
-  await sleep(150);
-}
 await go(BASE + "/");
 await js(`localStorage.clear()`);
 await go(BASE + "/");
-const shown = await gridState();
-await click("#atlas-view-btn");
-await sleep(200);
-const popOpen = await js(`document.getElementById("atlas-view").matches(":popover-open")`);
-await click('#view-view [data-value="wall"]');
-await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-await js(`document.activeElement.blur()`);
-await press("=", "Equal");
-const wall = await gridState();
+const large = await gridState();
+await click('#atlas-density [data-value="small"]');
+const small = await gridState();
 const reloaded = once("Page.loadEventFired");
 await send("Page.reload");
 await reloaded;
 await settle();
-const wallAfter = await gridState();
-await click("#atlas-view-btn");
-await click('#view-view [data-value="list"]');
-const list = await gridState();
-await click("#view-reset");
-const reset = await gridState();
-steps.push({ label: "显示", popOpen, shown, wall, wallAfter, list, reset });
-if (shown.view !== "grid" || shown.cols !== "4" || shown.columns !== 4 || shown.group !== "category") failures.push(`缺省应该是网格、每行 4 张、按分类：${JSON.stringify(shown)}`);
-if (!popOpen) failures.push("点「显示」没打开弹出层");
-if (wall.view !== "wall" || wall.cols !== "5" || wall.columns !== 5) failures.push(`换海报墙、按 = 以后应该是海报墙每行 5 张：${JSON.stringify(wall)}`);
-if (wall.captionShown !== "0") failures.push(`海报墙平时不显示名称：${wall.captionShown}`);
-if (wallAfter.view !== "wall" || wallAfter.cols !== "5" || JSON.parse(wallAfter.stored || "{}").view !== "wall") failures.push(`刷新后「显示」设置没留住：${JSON.stringify(wallAfter)}`);
-if (list.view !== "list" || list.columns !== 1 || !list.colsDisabled || !list.summaryShown) failures.push(`列表应该一列、看得到一句定义、每行张数不能调：${JSON.stringify(list)}`);
-if (reset.view !== "grid" || reset.cols !== "4" || reset.group !== "category") failures.push(`恢复默认没回到网格、4 张、按分类：${JSON.stringify(reset)}`);
+const smallAfter = await gridState();
+steps.push({ label: "大图 / 小图", large, small, smallAfter });
+if (large.density !== "large" || large.columns !== 4) failures.push(`缺省应该是大图、每行 4 张：${JSON.stringify(large)}`);
+if (small.density !== "small" || small.columns !== 6 || small.stored !== JSON.stringify({ density: "small" })) failures.push(`换小图应该每行 6 张、存成 { density: "small" }：${JSON.stringify(small)}`);
+if (smallAfter.density !== "small" || smallAfter.columns !== 6) failures.push(`刷新后小图没留住：${JSON.stringify(smallAfter)}`);
 await js(`localStorage.clear()`);
 
 // 详情页：切第二版、打开查看器、→ 翻页
@@ -386,14 +361,6 @@ if (await has("/ar/196/")) {
 
 // ---------- 7. 互动版 ----------
 await setView(1440, "light");
-await go(BASE + "/");
-const cardMark = await js(`document.querySelector('#atlas-grid .atlas-card[data-id="001"] .atlas-card__play')?.getAttribute("aria-label") ?? null`);
-// 有标记的卡片正好是 interactive/dist 里有的那些
-const playIds = readdirSync(new URL("../../interactive/dist/", import.meta.url)).map((f) => f.match(/^(\d{3})-.*\.html$/)?.[1]).filter((id) => id && id !== "000");
-const wrongMarks = await js(`(() => { const want = new Set(${JSON.stringify(playIds)}); return [...document.querySelectorAll("#atlas-grid .atlas-card[data-id]")].filter((c) => want.has(c.dataset.id) !== !!c.querySelector(".atlas-card__play")).map((c) => c.dataset.id); })()`);
-steps.push({ label: "图鉴卡片的互动版标记", cardMark, wrongMarks });
-if (!cardMark) failures.push("图鉴里 001 的卡片没有互动版标记");
-if (wrongMarks.length) failures.push(`这些卡片的互动版标记不对（有互动版却没标，或没有却标了）：${wrongMarks.join(" ")}`);
 // 点入口，落到互动版：有画布、没有报错
 async function playFrom(path) {
   await go(BASE + path);
@@ -406,7 +373,8 @@ async function playFrom(path) {
   let canvas = 0;
   for (let i = 0; i < 30 && !canvas; i++) { canvas = await js(`[...document.querySelectorAll("canvas")].filter((c) => c.width > 0 && c.height > 0).length`); if (!canvas) await sleep(100); }
   await sleep(500);
-  return { entry, landed: await js(`location.pathname`), title: await js(`document.title`), canvas, errors: errors.slice(before.errors), console: consoleErrors.slice(before.console) };
+  const back = await js(`document.getElementById("xxd-play-back")?.getAttribute("href") ?? null`);
+  return { entry, landed: await js(`location.pathname`), title: await js(`document.title`), canvas, back, errors: errors.slice(before.errors), console: consoleErrors.slice(before.console) };
 }
 const zhPlay = await playFrom("/001/");
 files.push(await shot("001-play-1440-light"));
@@ -416,6 +384,7 @@ else {
   if (zhPlay.entry.href !== "/001/play/" || zhPlay.entry.hreflang !== null || !zhPlay.entry.text.startsWith("互动版")) failures.push(`/001/ 的互动版入口不对：${JSON.stringify(zhPlay.entry)}`);
   if (zhPlay.landed !== "/001/play/") failures.push(`点「互动版」应该落到 /001/play/：${zhPlay.landed}`);
   if (!zhPlay.canvas) failures.push("/001/play/ 没有画出画布");
+  if (zhPlay.back !== "/001/") failures.push(`/001/play/ 左上角应该有回 /001/ 的链接：${zhPlay.back}`);
   if (zhPlay.console.length) failures.push(`/001/play/ 有 console.error：${zhPlay.console.join(" | ")}`);
 }
 await go(BASE + "/196/");

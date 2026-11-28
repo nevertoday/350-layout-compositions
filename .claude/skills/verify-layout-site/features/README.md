@@ -11,7 +11,7 @@ This directory is the maintained source for verifying what users can do on layou
 
 ## Driving conventions
 
-- Each `drive` gets a fresh Chrome profile: no favourites, no theme, no display settings.
+- Each `drive` gets a fresh Chrome profile: no favourites, no theme, default poster size.
 - Prefer ids and `data-*` attributes over CSS position or text; text changes per locale.
 - Default viewport 1440×900 light; mobile is `page.go(path, { w: 390, h: 844, mobile: true })`.
 - A locale's home is `/` for Simplified Chinese and `/<path>/` otherwise (`zh-hant`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `ru`, `ar`).
@@ -24,9 +24,9 @@ This directory is the maintained source for verifying what users can do on layou
 
 ## Features
 
-- [Detail page guide](./detail-guide.md): the editorial guide in every translated locale, compare links, copy prompt.
+- [Detail page guide](./detail-guide.md): the editorial guide in every translated locale (hook as the lead), compare links, the one copy-prompt button.
 - [Gallery filters](./gallery-filter.md): search, category, sub-theme, favourites, URL state, empty state.
-- [Display settings](./display-settings.md): grid / poster wall / list, columns, persistence, reset.
-- [Poster versions and viewer](./poster-viewer.md): second version, full-screen viewer, keyboard paging.
+- [Poster size](./density.md): 大图 / 小图 columns per width, persistence, old stored values.
+- [Poster versions and viewer](./poster-viewer.md): second version and its download links, full-screen viewer, keyboard and button paging, phone zoom hint.
 - [More menu](./more-menu.md): appearance, language switch on the same layout, right-to-left Arabic.
-- [Interactive page](./play-page.md): the 互动版 entry, the play page drawing, localized entries.
+- [Interactive page](./play-page.md): the 互动版 button, the play page drawing, its back link to the detail page, localized entries.

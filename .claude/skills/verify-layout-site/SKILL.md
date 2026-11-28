@@ -1,11 +1,11 @@
 ---
 name: verify-layout-site
-description: Drive the 350-layout website (layout.xiaoxiaodong.ai, Astro static site in site/, 11 locales, plus the interactive /<id>/play/ pages) in headless Chrome and keep proof. Use to confirm a change works in the real built site — gallery filters, display settings, detail-page guide and translations, poster viewer, More menu (theme, language, RTL), interactive pages — before a release or after translating, rebuilding or editing site/.
+description: Drive the 350-layout website (layout.xiaoxiaodong.ai, Astro static site in site/, 11 locales, plus the interactive /<id>/play/ pages) in headless Chrome and keep proof. Use to confirm a change works in the real built site — gallery filters, poster size (大图 / 小图), detail-page guide and translations, poster viewer, More menu (theme, language, RTL), interactive pages and their back link — before a release or after translating, rebuilding or editing site/.
 ---
 
 # Verify the 350-layout site
 
-The surface is a static website. Users browse a gallery of 350 layout posters (`/`), open a detail page (`/<id>/`) with the poster, an editorial guide ("深度解说"), a copyable prompt and links to neighbours, switch among 11 locales (`/en/`, `/ja/`, `/ar/` …, `/` is Simplified Chinese), and open an interactive page per layout (`/<id>/play/`, Chinese only). Production is Cloudflare Workers static assets; locally we serve `site/dist` with `scripts/serve.mjs`, which routes the way Workers does (directory → `index.html`, `/x` → 307 `/x/`, missing → nearest `404.html`).
+The surface is a static website. Users browse a gallery of 350 layout posters (`/`: one title line, a search-first toolbar with category tabs and 大图 / 小图, then the grid), open a detail page (`/<id>/`) with the poster, an editorial guide ("深度解说"), a copyable prompt and links to neighbours, switch among 11 locales (`/en/`, `/ja/`, `/ar/` …, `/` is Simplified Chinese), and open an interactive page per layout (`/<id>/play/`, Chinese only, with a back link to the detail page). Production is Cloudflare Workers static assets; locally we serve `site/dist` with `scripts/serve.mjs`, which routes the way Workers does (directory → `index.html`, `/x` → 307 `/x/`, missing → nearest `404.html`).
 
 All commands below run from `site/`, with `V=../.claude/skills/verify-layout-site/scripts/verify.mjs`.
 
@@ -29,7 +29,7 @@ Ready journeys, one per feature in `features/`:
 | --- | --- | --- |
 | `detail-guide` | [Detail page guide](features/detail-guide.md) | `id=003`, `langs=zh,en,ar` |
 | `gallery-filter` | [Gallery filters](features/gallery-filter.md) | `base=/en/`, `term=grid` |
-| `display-settings` | [Display settings](features/display-settings.md) | — |
+| `density` | [Poster size](features/density.md) | — |
 | `poster-viewer` | [Poster versions and viewer](features/poster-viewer.md) | `id=196` |
 | `more-menu` | [More menu](features/more-menu.md) | — |
 | `play-page` | [Interactive page](features/play-page.md) | `id=001` |
@@ -47,7 +47,7 @@ export default async function (page) {
 
 `page` also has `type(text)`, `press(key, { nav })` (`Escape`, `ArrowLeft/Right`, `Enter`, `=`), `reload()`, `emulate({ colorScheme, reducedMotion, locale })`, `text/texts/count/attr(selector…)`, `waitFor(selector, ms)`, `js(expression)`, `send(cdpMethod, params)`, `aria(name)` (accessibility tree as text), `args`, `errors` (page exceptions and `console.error`), `sleep(ms)`.
 
-Stable handles in this site: ids (`#atlas-q`, `#atlas-tabs`, `#atlas-grid`, `#atlas-view-btn`, `#view-view`, `#view-reset`, `#poster`, `#poster-version`, `#poster-open`, `#play`, `#frame-more-btn`, `#frame-theme`, `#frame-langs`), `data-value` / `data-id` / `data-cat` / `data-sub` / `data-lang` attributes, and the `detail-*` classes of the detail page. The site's own full regression is `npm run check` (static checks on `dist`) and `npm run check:browser` (one long browser pass); journeys are the per-feature probes.
+Stable handles in this site: ids (`#atlas-q`, `#atlas-tabs`, `#atlas-grid`, `#atlas-density`, `#poster`, `#poster-version`, `#poster-open`, `#dl`, `#dl-menu`, `#dl-webp`, `#png`, `#play`, `#frame-more-btn`, `#frame-theme`, `#frame-langs`, and `#xxd-play-back` on play pages), `data-value` / `data-id` / `data-cat` / `data-sub` / `data-lang` attributes, `a[rel="prev"]` / `a[rel="next"]`, and the `detail-*` classes of the detail page. The site's own full regression is `npm run check` (static checks on `dist`) and `npm run check:browser` (one long browser pass); journeys are the per-feature probes.
 
 ## Evidence
 

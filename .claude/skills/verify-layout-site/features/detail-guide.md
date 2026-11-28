@@ -1,15 +1,15 @@
 # Detail page guide
 
-Each layout's detail page explains the technique beyond the poster: a one-line hook, why it works, three steps, when to use and when to skip, how it differs from neighbouring layouts, keywords, and a copyable image prompt. Every locale with a translated guide shows it in that language; locales without one fall back to the poster text.
+Each layout's detail page explains the technique beyond the poster: a one-line hook (shown unlabelled as the lead under the name), then the actions and the copyable image prompt, then why it works, three steps, when to use and when to skip, how it differs from neighbouring layouts, and keywords. Every locale with a translated guide shows it in that language; locales without one fall back to the poster text.
 
 ## Sub-features
 
-- `guide-hook` shows the hook of this locale's guide.
+- `guide-hook` shows the hook of this locale's guide as `.detail-lead` under the name.
 - `guide-steps` lists the steps, numbered 01–03.
 - `guide-advice` shows the "use" and "avoid" cards.
 - `guide-compare` links neighbouring layouts in the same locale.
-- `guide-copy` copies the prompt to the clipboard.
-- `guide-fallback` shows poster text only when the locale has no guide for this layout.
+- `guide-copy` the prompt box has the page's only copy-prompt button, and it copies the prompt to the clipboard.
+- `guide-fallback` shows poster text only when the locale has no guide for this layout (the poster summary becomes the lead).
 
 ## How to get to it (user POV)
 
@@ -23,8 +23,8 @@ Preconditions:
 - Doctor passes, and lists the locales whose guides you need (e.g. `en:350`).
 - `site/dist` was built after the last `translate.py assemble` (doctor shows no `!`).
 
-- **Every translated locale.** Run `node $V drive detail-guide --arg id=003`. For `zh` and each locale whose `src/i18n/guides/<code>.json` has 003, the page's `<html lang>` matches, the hook text equals the file's hook, the step, advice and compare counts match, and Latin, Hangul, Cyrillic and Arabic pages show no Chinese in the guide.
-- **Copy prompt.** Same run clicks the copy button and reads the clipboard; it equals the prompt shown on the page.
+- **Every translated locale.** Run `node $V drive detail-guide --arg id=003`. For `zh` and each locale whose `src/i18n/guides/<code>.json` has 003, the page's `<html lang>` matches, the lead text equals the file's hook, the step, advice and compare counts match, and Latin, Hangul, Cyrillic and Arabic pages show no Chinese in the guide.
+- **Copy prompt.** Same run checks there is exactly one copy-prompt button, inside `.detail-prompt-box`, clicks it and reads the clipboard; it equals the prompt shown on the page.
 - **Compare link.** Same run clicks the first compare link; the URL becomes `/<locale>/<neighbour>/` and the language stays.
 - **Specific locales or layouts.** `node $V drive detail-guide --arg id=350 --arg langs=ru,ar`.
 - **Proof.** `<locale>-<id>-guide.png` per locale, `zh-<id>.aria.txt` and `en-<id>.aria.txt`, `result.json`.
