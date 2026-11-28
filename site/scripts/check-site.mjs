@@ -6,11 +6,13 @@
 //     （看得见的字 = 正文和 <title> 的文字、placeholder / aria-label / title / alt / 提示和复制后的提示，加上给浏览器的界面文字 #site-ui）
 //   · 每个页面里指向本站文件的 src / href / og:image / url(...)，在 dist 里都找得到
 //   · 每个页面正好一个 h1
-//   · 互动版（atlas.js 的 playPages，来自 interactive/dist）：每个都在 /<编号>/play/，和 interactive/dist 里那份一字不差，没有多出来的；
+//   · 互动版（atlas.js 的 playPages，来自 interactive/dist）：每个都在 /<编号>/play/，正好是 interactive/dist 里那份加上回详情页的那一条
+//     （play-page.js 的 playHtml），别的一字不差，没有多出来的；
 //     有互动版的那几种，每种语言的详情页都链到它，没有的不链（互动版是原样拷来的单文件网页，上面那几条不查它）
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { atlases, playPages } from "../src/data/atlas.js";
+import { playHtml } from "../src/data/play-page.js";
 import { LOCALES } from "../src/i18n/locales.js";
 
 const DIST = join(process.cwd(), "dist");
@@ -39,7 +41,7 @@ const PLAY = /^\/(\d{3})\/play\/index\.html$/;
 for (const p of playPages) {
   const page = `${p.path}index.html`;
   if (!pageSet.has(page)) { bad(`缺互动版 ${p.path}`); continue; }
-  if (!readFileSync(join(DIST, page)).equals(readFileSync(p.file))) bad(`${p.path} 和 ${p.file} 不一样（dist 是旧的？）`);
+  if (readFileSync(join(DIST, page), "utf8") !== playHtml(p)) bad(`${p.path} 不是 ${p.file} 加上回详情页的那一条（dist 是旧的？）`);
 }
 const playIds = new Set(playPages.map((p) => p.id));
 for (const page of pages) { const id = page.match(PLAY)?.[1]; if (id && !playIds.has(id)) bad(`多出来的互动版 ${page}（interactive/dist 里没有 ${id}）`); }
@@ -181,4 +183,4 @@ if (problems.length) {
   if (problems.length > 40) console.error(`… 一共 ${problems.length} 处`);
   process.exit(1);
 }
-console.log("✓ 检查通过：每种语言的每一页都在，lang 和 hreflang 对得上，拉丁、谚文、西里尔、阿拉伯文的页面没有漏译的中文，站内链接都在，每页一个 h1，互动版都在、和 interactive/dist 一致、详情页的入口都对");
+console.log("✓ 检查通过：每种语言的每一页都在，lang 和 hreflang 对得上，拉丁、谚文、西里尔、阿拉伯文的页面没有漏译的中文，站内链接都在，每页一个 h1，互动版都在、是 interactive/dist 那份加回详情页的一条、详情页的入口都对");
