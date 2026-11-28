@@ -1,6 +1,6 @@
 ---
-// 找不到：每种语言一页。简体中文的是 /404.html；别的语言 Astro 先生成 /<语言>/404/index.html，
-// 构建完挪成 /<语言>/404.html（astro.config.mjs），Workers 静态资源按最近的 404.html 回。
+// 找不到：说一句，给一个搜索框（GET 到这种语言的首页 ?q=，图鉴按它筛），再给回首页。每种语言一页。简体中文的是 /404.html；
+// 别的语言 Astro 先生成 /<语言>/404/index.html，构建完挪成 /<语言>/404.html（astro.config.mjs），Workers 静态资源按最近的 404.html 回。
 import Site from "../../layouts/Site.astro";
 import { atlases } from "../../data/atlas.js";
 
@@ -14,7 +14,14 @@ const { t, locale: loc } = A;
   <div class="xxd-empty notfound">
     <i data-xxd-icon="SearchX"></i>
     <h1 class="xxd-empty__title">{t("notfound.title")}</h1>
-    <p class="xxd-empty__text">{t("notfound.text", { example: `${loc.base}042/` })}</p>
-    <a class="xxd-btn" data-variant="primary" href={loc.base}>{t("notfound.back")}</a>
+    <p class="xxd-empty__text">{t("notfound.text")}</p>
+    <form class="notfound-search" action={loc.base} method="get" role="search">
+      <div class="xxd-input-wrap">
+        <i data-xxd-icon="Search" data-size="16"></i>
+        <input class="xxd-input" type="search" name="q" placeholder={t("atlas.search.placeholder")} aria-label={t("atlas.search.label")} autocomplete="off" enterkeyhint="search" required />
+      </div>
+      <button class="xxd-btn" data-variant="primary" type="submit">{t("notfound.search")}</button>
+    </form>
+    <a class="xxd-link" href={loc.base}>{t("notfound.back")}</a>
   </div>
 </Site>
