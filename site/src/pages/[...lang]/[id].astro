@@ -1,6 +1,7 @@
 ---
-// 详情页：左边大图（点开看原尺寸，有第二版的可以切换），右边编号、名称（下面是海报上的中文原名和英文名）、定义、要点、用法、关键词和操作；
-// ← → 翻上一张 / 下一张（从右往左的语言反过来）；下面列同主题。没有释文的只是少几段字，页面照常。每种语言一页（简体中文在 /<编号>/）。
+// 详情页：左边大图（点开看原尺寸，有第二版的可以切换）。右边从上到下：面包屑（分类 › 主题）；编号和上一种 / 下一种；名称（下面是海报上的
+// 中文原名和英文名）；一句话说透（没有解说的用海报上的定义）；操作（下载高清图 + 格式菜单、互动版、收藏）；构图提示词；解说的其余几段。
+// ← → 也能翻（从右往左的语言反过来）。下面列同主题的其他几种。没有释文的只是少几段字，页面照常。每种语言一页（简体中文在 /<编号>/）。
 import Site from "../../layouts/Site.astro";
 import Card from "../../components/Card.astro";
 import { atlases } from "../../data/atlas.js";
@@ -42,14 +43,17 @@ const compareItems = (guide?.compare || [])
   .filter((c) => c.target);
 const rawSummary = l.summary || (loc === SOURCE ? l.tagline : "");
 const hasRawPoster = Boolean(rawSummary || l.points.length || l.usage.items.length || l.notes.length);
-const metaBrief = guide?.hook || rawSummary;
+// 名称下面第一段：解说的一句话说透；没有解说的用海报上的定义（也是页面描述）
+const lead = guide?.hook || rawSummary;
 const subLead = sub.guideBlurb || sub.blurb;
-const description = metaBrief
-  ? t("detail.meta", { name: named, summary: metaBrief })
+const description = lead
+  ? t("detail.meta", { name: named, summary: lead })
   : t("detail.metaNoText", { name: l.name, brand: t("site.brand"), id: l.id, cat: cat.name, sub: sub.name });
 const link = abs(`${base}${l.id}/`);
 const viewer = { name: label, versions: versions.map((v) => ({ src: v.full, thumb: v.thumb, png: v.png, label: v.label, file: v.file })) };
-const kbd = '<kbd class="xxd-kbd">←</kbd> <kbd class="xxd-kbd">→</kbd>';
+// 上一种 / 下一种按钮的读屏名字和提示：「上一种 002 黄金比例构图」（那一种还没有译文时用海报英文名，标不了语言）
+const pnLabel = (dir: string, x: { id: string; name: string; nameEn: string; lang: string }) => [t(dir), x.id, L(x) ? x.nameEn : x.name].filter(Boolean).join(" ");
+const related = sub.ids.filter((id) => id !== l.id);
 
 const jsonLdKeywords = guide?.keywords?.length
   ? guide.keywords.join(", ")
@@ -61,7 +65,7 @@ const jsonLd = {
     {
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: t("frame.tab.atlas"), item: abs(`${base}#atlas`) },
+        { "@type": "ListItem", position: 1, name: t("site.brand"), item: abs(base) },
         { "@type": "ListItem", position: 2, name: cat.name, item: abs(`${base}?c=${cat.slug}#atlas`) },
         { "@type": "ListItem", position: 3, name: sub.name, item: abs(`${base}?c=${cat.slug}&s=${sub.slug}#atlas`) },
         { "@type": "ListItem", position: 4, name: `${l.id} ${label}`, item: link },
@@ -102,7 +106,6 @@ const jsonLd = {
     <div class="detail-main">
       <nav class="detail-crumbs" aria-label={t("detail.crumbs")}>
         <ol class="xxd-breadcrumbs">
-          <li><a href={`${base}#atlas`}>{t("frame.tab.atlas")}</a></li>
           <li lang={L(cat)}><a href={`${base}?c=${cat.slug}#atlas`}>{cat.name}</a></li>
           <li lang={L(sub)}><a href={`${base}?c=${cat.slug}&s=${sub.slug}#atlas`}>{sub.name}</a></li>
         </ol>
@@ -110,7 +113,7 @@ const jsonLd = {
       <figure class="detail-poster">
         <button class="detail-poster__open" type="button" id="poster-open" aria-label={t("detail.open", { name: label })}>
           <img id="poster" src={l.img.full} width={l.img.w} height={l.img.h} alt={t("js.poster.alt", { name: label })} fetchpriority="high" decoding="async" style={`--thumb: url("${l.img.thumb}")`} />
-          <span class="detail-poster__hint" aria-hidden="true"><i data-xxd-icon="ZoomIn" data-size="16"></i>{t("js.viewer.actual")}</span>
+          <span class="detail-poster__hint" aria-hidden="true"><i data-xxd-icon="ZoomIn" data-size="16"></i></span>
         </button>
         {l.second && (
           <figcaption class="detail-poster__versions">
@@ -123,36 +126,48 @@ const jsonLd = {
       </figure>
 
       <div class="detail-info">
-        <p class="detail-no">{t("detail.no", { id: l.id })}</p>
+        <div class="detail-head">
+          <p class="detail-no">{t("detail.no", { id: l.id })}</p>
+          <nav class="detail-pn" aria-label={t("detail.pn")}>
+            {prev
+              ? <a class="xxd-btn" data-icon-only data-size="sm" rel="prev" href={`${base}${prev.id}/`} aria-label={pnLabel("detail.prev", prev)} data-tooltip={pnLabel("detail.prev", prev)}><i data-xxd-icon="ArrowLeft" data-size="16"></i></a>
+              : <button class="xxd-btn" data-icon-only data-size="sm" type="button" disabled aria-label={t("detail.prev")}><i data-xxd-icon="ArrowLeft" data-size="16"></i></button>}
+            {next
+              ? <a class="xxd-btn" data-icon-only data-size="sm" rel="next" href={`${base}${next.id}/`} aria-label={pnLabel("detail.next", next)} data-tooltip={pnLabel("detail.next", next)}><i data-xxd-icon="ArrowRight" data-size="16"></i></a>
+              : <button class="xxd-btn" data-icon-only data-size="sm" type="button" disabled aria-label={t("detail.next")}><i data-xxd-icon="ArrowRight" data-size="16"></i></button>}
+          </nav>
+        </div>
         <h1 lang={T}>{l.name}</h1>
         {zhName
           ? l.nameEn && <p class="detail-en" lang="en">{l.nameEn}</p>
           : <p class="detail-en"><span class="detail-en__label">{t("detail.onPoster")}</span>{orig.map((o) => <span lang={o.lang}>{o.text}</span>)}</p>}
+        {lead && <p class="detail-lead" lang={T}>{lead}</p>}
 
         <div class="detail-actions">
-          <a class="xxd-btn" data-variant="primary" href={l.img.full} download={versions[0].file} id="dl"><i data-xxd-icon="Download" data-size="16"></i>{t("detail.download")}</a>
-          <button class="xxd-btn" type="button" data-copy={l.prompt} data-copy-done={t("detail.copied")} data-copy-toast={t("detail.copiedPrompt")}><i data-xxd-icon="Copy" data-size="16"></i>{t("detail.copyPrompt")}</button>
+          <div class="xxd-btn-group detail-dl">
+            <a class="xxd-btn" data-variant="primary" href={l.img.full} download={versions[0].file} id="dl"><i data-xxd-icon="Download" data-size="16"></i>{t("detail.download")}</a>
+            <button class="xxd-btn" data-variant="primary" data-icon-only type="button" data-xxd-menu="dl-menu" aria-label={t("detail.formats")}><i data-xxd-icon="ChevronDown" data-size="16"></i></button>
+          </div>
+          <div class="xxd-menu" id="dl-menu" role="menu" popover data-placement="bottom-start">
+            <a class="xxd-menu__item" role="menuitem" href={l.img.full} download={versions[0].file} id="dl-webp"><i data-xxd-icon="Download" data-size="14"></i>WebP {l.img.w} × {l.img.h}</a>
+            <a class="xxd-menu__item" role="menuitem" href={l.img.png} id="png"><i data-xxd-icon="ArrowUpRight" data-size="14"></i>{t("detail.png")}</a>
+          </div>
+          {l.play && (
+            <a class="xxd-btn detail-play" href={l.play} id="play" hreflang={loc === SOURCE ? undefined : SOURCE.lang}><i data-xxd-icon="MousePointerClick" data-size="16"></i><span class="detail-play__label">{t("detail.play")}</span>{loc !== SOURCE && <span class="detail-play__lang">{t("detail.playLang")}</span>}</a>
+          )}
           <button class="xxd-btn detail-fav" type="button" data-fav={l.id} aria-pressed="false"><i data-xxd-icon="Star" data-size="16"></i><span data-fav-label>{t("js.fav")}</span></button>
-          <button class="xxd-btn" type="button" data-icon-only data-copy={link} data-copy-done={t("detail.copiedLink")} aria-label={t("detail.copyLink")} data-tooltip={t("detail.copyLink")}><i data-xxd-icon="Link" data-size="16"></i></button>
         </div>
-        <p class="detail-files">WebP · {l.img.w} × {l.img.h} · <a href={l.img.png} id="png">{t("detail.png")}</a></p>
-        {l.play && (
-          <a class="xxd-surface detail-play" href={l.play} id="play" hreflang={loc === SOURCE ? undefined : SOURCE.lang}>
-            <i data-xxd-icon="MousePointerClick" data-size="20" class="detail-play__icon"></i>
-            <span class="detail-play__text">
-              <span class="detail-play__title">{t("detail.play")}{loc !== SOURCE && <span class="detail-play__lang">{t("detail.playLang")}</span>}</span>
-              <span class="detail-play__lead">{t("detail.playLead")}</span>
-            </span>
-            <i data-xxd-icon="ArrowRight" data-size="16" class="detail-play__arrow"></i>
-          </a>
-        )}
+
+        <section class="detail-sec detail-prompt">
+          <h2>{t("detail.prompt")}</h2>
+          <div class="xxd-surface detail-prompt-box" data-level="sunken">
+            <p class="detail-prompt-box__text" lang={T}>{l.prompt}</p>
+            <button class="xxd-btn detail-prompt-box__copy" data-size="xs" type="button" data-copy={l.prompt} data-copy-done={t("detail.copied")} data-copy-toast={t("detail.copiedPrompt")}><i data-xxd-icon="Copy" data-size="14"></i>{t("detail.copyPrompt")}</button>
+          </div>
+        </section>
 
         {guide ? (
           <>
-            <section class="detail-sec">
-              <h2>{t("detail.guide.hook")}</h2>
-              <p class="detail-summary">{guide.hook}</p>
-            </section>
             {guide.why && (
               <section class="detail-sec">
                 <h2>{t("detail.guide.why")}</h2>
@@ -215,13 +230,6 @@ const jsonLd = {
                 </ul>
               </section>
             )}
-            <section class="detail-sec">
-              <h2>{t("detail.prompt")}</h2>
-              <div class="xxd-surface detail-prompt-box" data-level="sunken">
-                <p class="detail-prompt-box__text">{l.prompt}</p>
-                <button class="xxd-btn detail-prompt-box__copy" data-size="xs" type="button" data-copy={l.prompt} data-copy-done={t("detail.copied")} data-copy-toast={t("detail.copiedPrompt")}><i data-xxd-icon="Copy" data-size="14"></i>{t("detail.copyPrompt")}</button>
-              </div>
-            </section>
             {hasRawPoster && (
               <details class="xxd-collapse detail-raw">
                 <summary>{t("detail.guide.posterRaw")}</summary>
@@ -245,12 +253,6 @@ const jsonLd = {
           </>
         ) : (
           <>
-            {rawSummary && (
-              <section class="detail-sec">
-                <h2>{t("detail.summary")}</h2>
-                <p class="detail-summary" lang={T}>{rawSummary}</p>
-              </section>
-            )}
             {l.points.length > 0 && (
               <section class="detail-sec">
                 <h2>{t("detail.points")}</h2>
@@ -284,29 +286,21 @@ const jsonLd = {
                 </ul>
               </section>
             )}
-            <section class="detail-sec">
-              <h2>{t("detail.prompt")}</h2>
-              <p class="detail-prompt" lang={T}>{l.prompt}</p>
-            </section>
           </>
         )}
-
-        <nav class="detail-pn" aria-label={t("detail.pn")}>
-          {prev ? <a rel="prev" href={`${base}${prev.id}/`}><span class="detail-pn__dir"><i data-xxd-icon="ArrowLeft" data-size="14"></i>{t("detail.prev")} · {prev.id}</span><span class="detail-pn__name" lang={L(prev)}>{prev.name}</span></a> : <span></span>}
-          {next ? <a rel="next" href={`${base}${next.id}/`}><span class="detail-pn__dir">{next.id} · {t("detail.next")}<i data-xxd-icon="ArrowRight" data-size="14"></i></span><span class="detail-pn__name" lang={L(next)}>{next.name}</span></a> : <span></span>}
-        </nav>
-        <p class="detail-keyhint" set:html={t("detail.keys", { keys: kbd })} />
       </div>
     </div>
 
-    <section class="detail-related" aria-labelledby="related-title">
-      <p class="eyebrow">{t("detail.related")}</p>
-      <h2 id="related-title" lang={L(sub)}>{sub.name}</h2>
-      {subLead && <p class="detail-related__lead" lang={L(sub)}>{subLead}</p>}
-      <ul class="related-cards" role="list">
-        {sub.ids.map((id) => <Card A={A} l={A.layoutById.get(id)!} current={id === l.id} />)}
-      </ul>
-    </section>
+    {related.length > 0 && (
+      <section class="detail-related" aria-labelledby="related-title">
+        <p class="eyebrow">{t("detail.related")}</p>
+        <h2 id="related-title" lang={L(sub)}>{sub.name}</h2>
+        {subLead && <p class="detail-related__lead" lang={L(sub)}>{subLead}</p>}
+        <ul class="related-cards" role="list">
+          {related.map((id) => <Card A={A} l={A.layoutById.get(id)!} />)}
+        </ul>
+      </section>
+    )}
   </article>
   <script type="application/json" id="detail-data" set:html={JSON.stringify(viewer).replace(/</g, "\\u003c")} />
   <script src="../../scripts/detail-page.js"></script>

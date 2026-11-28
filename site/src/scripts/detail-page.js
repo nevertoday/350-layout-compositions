@@ -1,11 +1,12 @@
-// 详情页：切换第一版 / 第二版、点大图看原尺寸（xxd 的图片查看器，多一个「原尺寸 / 适应屏幕」）、← → 翻页、收藏、去互动版不做跨页过渡。
+// 详情页：切换第一版 / 第二版（大图和两个下载链接跟着换）、点大图看原尺寸（xxd 的图片查看器，多一个「原尺寸 / 适应屏幕」）、
+// ← → 翻页（和编号旁边的两个按钮同一对链接）、收藏、去互动版不做跨页过渡。
 import "./favs.js";
 import { t } from "./ui.js";
 
 const X = window.Xxd;
 const data = JSON.parse(document.getElementById("detail-data").textContent);
 const poster = document.getElementById("poster");
-const dl = document.getElementById("dl");
+const downloads = [document.getElementById("dl"), document.getElementById("dl-webp")];
 const png = document.getElementById("png");
 let version = 0;
 
@@ -15,8 +16,10 @@ function showVersion(i) {
   poster.style.setProperty("--thumb", `url("${v.thumb}")`);
   poster.src = v.src;
   poster.alt = t("poster.altVersion", { name: data.name, version: v.label });
-  dl.href = v.src;
-  dl.download = v.file;
+  for (const a of downloads) {
+    a.href = v.src;
+    a.download = v.file;
+  }
   png.href = v.png;
 }
 document.getElementById("poster-version")?.addEventListener("xxd:change", (e) => showVersion(Number(e.detail.value)));
