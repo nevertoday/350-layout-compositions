@@ -4,6 +4,7 @@
   translate.py run [--locales en,ja] [--jobs N] [--only UNIT,UNIT] [--break LOCALE/UNIT]
   translate.py status
   translate.py assemble
+  translate.py todo [--locales en,ja]
 
 `run` first exports .cache/i18n/source.json (node scripts/i18n-source.mjs), then
 translates it in units, per locale:
@@ -15,7 +16,10 @@ translates it in units, per locale:
   ui                src/i18n/ui/zh.json, once it exists
 Each unit is cached in .cache/i18n/<code>/<unit>.json with the zh it came from; a unit
 whose zh is unchanged is skipped, so rerunning resumes and makes no model calls for
-finished work. An answer is cached only after check() passes; otherwise it is retried
+finished work. The ui unit is incremental: only the keys whose zh is new or changed
+since the cached translation go to the model, the answer is merged into the cached
+output, and keys no longer in zh.json are dropped; the rest keep their wording.
+`todo` lists those keys per locale without calling the model. An answer is cached only after check() passes; otherwise it is retried
 up to three times with the problems appended to the prompt.
 
 `assemble` writes src/i18n/content/<code>.json and src/i18n/ui/<code>.json from every
@@ -151,9 +155,22 @@ def read_cache(locale, uid):
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def ui_todo(payload, cached):
+    """The ui keys to send to the model: new in zh.json, changed since the cached
+    translation, or missing from its output. Everything else keeps its translation."""
+    if cached is None:
+        return list(payload)
+    old, out = cached["source"], cached["output"]
+    return [k for k, v in payload.items() if old.get(k) != v or k not in out]
+
+
 def fresh(unit, locale):
     cached = read_cache(locale, unit.id)
-    return cached is not None and cached["source"] == unit.payload
+    if cached is None:
+        return False
+    if unit.id == "ui":
+        return not ui_todo(unit.payload, cached)
+    return cached["source"] == unit.payload
 
 
 def write_json(path, data):
@@ -226,7 +243,11 @@ def request(unit, locale, src):
             fixed[i] = [c["id"] for c in g.get("compare", [])]
             todo[i] = {**g, "compare": [{"diff": c["diff"]} for c in g.get("compare", [])]}
         return todo, GUIDES_LAYOUTS.format(lines="\n".join(lines)), fixed
-    return unit.payload, UI_TEXT.format(lang=lang), {}
+    # ui: only the new and changed keys; the cached translations of the others are kept as they are
+    cached = read_cache(locale, unit.id)
+    keys = set(ui_todo(unit.payload, cached))
+    kept = {k: v for k, v in (cached or {}).get("output", {}).items() if k in unit.payload and k not in keys}
+    return {k: v for k, v in unit.payload.items() if k in keys}, UI_TEXT.format(lang=lang), kept
 
 
 def merge(unit, answer, fixed):
@@ -238,6 +259,9 @@ def merge(unit, answer, fixed):
             i: {**entry, "compare": [{"id": cid, "diff": c["diff"]} for cid, c in zip(fixed[i], entry.get("compare", []))]}
             for i, entry in answer.items()
         }
+    if unit.id == "ui":
+        both = {**fixed, **answer}
+        return {k: both[k] for k in unit.payload}
     return answer
 
 
@@ -552,6 +576,21 @@ def status(_args):
     return 0
 
 
+def todo(args):
+    """Per locale, the ui keys the next run would send to the model (no model call)."""
+    subprocess.run(["node", "scripts/i18n-source.mjs"], cwd=SITE, check=True, stdout=subprocess.DEVNULL)
+    src = load_source()
+    if src["ui"] is None:
+        sys.exit("src/i18n/ui/zh.json does not exist yet")
+    locales = args.locales.split(",") if args.locales else targets(src)
+    for code in locales:
+        cached = read_cache(code, "ui")
+        keys = ui_todo(src["ui"], cached)
+        dropped = [k for k in (cached or {}).get("source", {}) if k not in src["ui"]]
+        print(f"{code}: {len(keys)} to translate: {' '.join(keys) or '-'}; {len(dropped)} to drop: {' '.join(dropped) or '-'}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -562,8 +601,10 @@ def main():
     r.add_argument("--break", dest="break_unit", metavar="LOCALE/UNIT", help="drop an array item from that unit's first answer")
     sub.add_parser("status")
     sub.add_parser("assemble")
+    t = sub.add_parser("todo")
+    t.add_argument("--locales", help="comma-separated codes; default every locale but zh")
     args = ap.parse_args()
-    sys.exit({"run": run, "status": status, "assemble": lambda _: assemble()}[args.cmd](args))
+    sys.exit({"run": run, "status": status, "assemble": lambda _: assemble(), "todo": todo}[args.cmd](args))
 
 
 if __name__ == "__main__":
